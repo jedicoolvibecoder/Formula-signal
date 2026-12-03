@@ -115,6 +115,17 @@
   function onBroadcast(payload) {
     if (!payload) return;
     if (payload.type === "presence") return;
+    const incomingId = payload.gameId;
+    const localId = gameId();
+    if (incomingId && incomingId !== localId) {
+      Net.api.getState(incomingId).then((data) => {
+        applyState(data, { silentRender: true, skipChannel: true });
+        paint();
+      }).catch(() => {
+        refresh(true).catch(() => {});
+      });
+      return;
+    }
     refresh(true).catch(() => {});
   }
 
@@ -361,6 +372,25 @@
     run(() => Net.api.submitGuess(id, cells, missed)).then(function () { beep(missed ? "bad" : "ok"); });
   }
 
+  function leaveAndGoHome() {
+    const id = gameId();
+    run(async function () {
+      if (id) {
+        await Net.api.leaveRoom(id);
+        Net.sendSync({ type: "refresh", gameId: id, left: true }).catch(function () {});
+      }
+      goHome();
+      return null;
+    });
+  }
+
+  function bindLeave() {
+    const leave = document.getElementById("btn-leave");
+    if (leave) leave.onclick = leaveAndGoHome;
+    const home = document.getElementById("btn-home");
+    if (home) home.onclick = leaveAndGoHome;
+  }
+
   function goHome() {
     stopLoops();
     Net.leaveChannel();
@@ -390,14 +420,7 @@
       const code = state.game.room && state.game.room.code;
       document.getElementById("btn-copy").onclick = function () { copyText(code, "已複製房號"); };
       document.getElementById("btn-share").onclick = function () { copyText(shareUrl(code), "已複製房間連結"); };
-      document.getElementById("btn-leave").onclick = function () {
-        const id = gameId();
-        run(async function () {
-          await Net.api.leaveLobby(id);
-          goHome();
-          return null;
-        });
-      };
+      bindLeave();
     } else if (view === "compose") {
       if (!(state.game.you && state.game.you.ready)) {
         if (!state.draft) state.draft = ["", "", "", "", "", "", "", "", ""];
@@ -415,6 +438,7 @@
           };
         }
       }
+      bindLeave();
       tickClock();
     } else if (view === "guess") {
       if (!(state.game.you && state.game.you.submitted)) {
@@ -423,16 +447,23 @@
         const sub = document.getElementById("btn-submit");
         if (sub) sub.onclick = function () { submitGuess(false); };
       }
+      bindLeave();
       tickClock();
     } else if (view === "draw") {
       document.getElementById("btn-rematch").onclick = function () {
         run(() => Net.api.rematch(gameId()));
       };
+      bindLeave();
+    } else if (view === "abandoned") {
+      bindLeave();
     } else if (view === "result") {
-      document.getElementById("btn-again").onclick = function () {
-        run(() => Net.api.nextGame(gameId()));
-      };
-      document.getElementById("btn-home").onclick = goHome;
+      const again = document.getElementById("btn-again");
+      if (again) {
+        again.onclick = function () {
+          run(() => Net.api.nextGame(gameId()));
+        };
+      }
+      bindLeave();
       if (lastPhase !== "result") beep("win");
     }
     lastPhase = phaseOf();
