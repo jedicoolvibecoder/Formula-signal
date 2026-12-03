@@ -199,6 +199,25 @@
     );
   }
 
+  function leaveButton() {
+    return '<button type="button" class="btn-ghost" id="btn-leave">離開房間</button>';
+  }
+
+  function renderAbandoned(state) {
+    setPhase("reveal");
+    var data = state.game;
+    var msg = (data.game && data.game.message) || "對方已離開房間";
+    return (
+      '<section class="panel">' +
+        "<h2>對方已離開房間</h2>" +
+        '<p class="status">' + escapeHtml(msg) + "。呢一鋪已取消，唔算對手勝出。</p>" +
+        noticeBlock(state) + errorBlock(state) +
+        leaveButton() +
+        '<button type="button" class="btn-ghost" id="btn-home">返回首頁</button>' +
+      "</section>"
+    );
+  }
+
   function renderLobby(state) {
     setPhase("privacy");
     var data = state.game;
@@ -251,6 +270,7 @@
           boardHTML(data.you.secret, null, null, false) +
           '<p class="room-wait"><span class="waiting-dot">等待對方設定算式</span></p>' +
           noticeBlock(state) + errorBlock(state) +
+          leaveButton() +
         "</section>"
       );
     }
@@ -266,6 +286,7 @@
         '<button type="button" class="btn" id="btn-submit" style="margin-top:12px">提交秘密算式</button>' +
         '<button type="button" class="btn-ghost" id="btn-rand">隨機產生合法算式</button>' +
         noticeBlock(state) + errorBlock(state) +
+        leaveButton() +
       "</section>"
     );
   }
@@ -292,6 +313,7 @@
           boardHTML(shown, null, null, false) +
           historyBlock(hist, "過往猜測") +
           noticeBlock(state) + errorBlock(state) +
+          leaveButton() +
         "</section>"
       );
     }
@@ -307,6 +329,7 @@
           escapeHtml(String(data.game.round)) + " 回合</button>" +
         historyBlock(hist, "過往猜測") +
         noticeBlock(state) + errorBlock(state) +
+        leaveButton() +
       "</section>"
     );
   }
@@ -327,6 +350,7 @@
         historyBlock(hist.slice(0, -1), "更早的猜測") +
         '<button type="button" class="btn" id="btn-rematch" style="margin-top:16px">重新出題</button>' +
         noticeBlock(state) + errorBlock(state) +
+        leaveButton() +
       "</section>"
     );
   }
@@ -357,7 +381,10 @@
             '<div class="eq-reveal">' + escapeHtml(eq(1)) + "</div></div>" +
         "</div>" +
         historyBlock(hist, "你的猜測紀錄") +
-        '<button type="button" class="btn" id="btn-again" style="margin-top:16px">再用同一個房間再來一局</button>' +
+        (data.game && data.game.opponentLeft
+          ? '<p class="status">' + escapeHtml((data.game && data.game.message) || "對方已離開房間") + "。唔可以再用同一個房間開新一鋪。</p>"
+          : '<button type="button" class="btn" id="btn-again" style="margin-top:16px">再用同一個房間再來一局</button>') +
+        leaveButton() +
         '<button type="button" class="btn-ghost" id="btn-home">返回首頁</button>' +
         noticeBlock(state) + errorBlock(state) +
       "</section>"
@@ -373,6 +400,10 @@
       return "home";
     }
     var phase = state.game.game && state.game.game.phase;
+    if (phase === "abandoned" || (state.game.game && state.game.game.abandoned)) {
+      main.innerHTML = renderAbandoned(state);
+      return "abandoned";
+    }
     if (phase === "lobby") {
       main.innerHTML = renderLobby(state);
       return "lobby";

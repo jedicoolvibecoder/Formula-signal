@@ -51,7 +51,8 @@
         p_code: String(code || "").trim().toUpperCase(),
         p_nickname: nickname,
       }),
-    leaveLobby: (gameId) => rpc("esl_leave_lobby", { p_game_id: gameId }),
+    leaveLobby: (gameId) => rpc("esl_leave_room", { p_game_id: gameId }),
+    leaveRoom: (gameId) => rpc("esl_leave_room", { p_game_id: gameId }),
     setSecret: (gameId, cells) =>
       rpc("esl_set_secret", { p_game_id: gameId, p_cells: cells }),
     submitGuess: (gameId, cells, missed) =>
